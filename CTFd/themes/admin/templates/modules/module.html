@@ -1,0 +1,165 @@
+{% extends "admin/base.html" %}
+{% from "admin/macros/challenges.html" import challenge_state_badge %}
+
+{% block content %}
+<div id="module-edit-modal" class="modal fade">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h2 class="modal-action text-center w-100">Edit Module</h2>
+				<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+					<span aria-hidden="true">&times;</span>
+				</button>
+			</div>
+			<div class="modal-body clearfix">
+				<form id="module-update-form">
+					<div class="form-group">
+						<label>Name</label>
+						<input class="form-control" name="name" value="{{ module.name }}" required>
+					</div>
+					<div class="form-group">
+						<label>Description</label>
+						<textarea class="form-control" name="description" rows="3">{{ module.description or '' }}</textarea>
+					</div>
+					<button type="submit" class="btn btn-primary float-right">Save</button>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="jumbotron">
+	<div class="container">
+		<h1 class="text-center p-0 m-0">{{ module.name }}</h1>
+		{% if module.description %}
+		<p class="lead text-center mt-2">{{ module.description }}</p>
+		{% endif %}
+		<hr class="w-50">
+		<div class="pt-3">
+			<a class="edit-module text-dark" style="cursor:pointer">
+				<i class="btn-fa fas fa-pen fa-2x px-2" data-toggle="tooltip" data-placement="top" title="Edit Module"></i>
+			</a>
+			<a class="delete-module text-dark" style="cursor:pointer">
+				<i class="btn-fa fas fa-trash-alt fa-2x px-2" data-toggle="tooltip" data-placement="top" title="Delete Module"></i>
+			</a>
+		</div>
+	</div>
+</div>
+
+<div class="container pb-5">
+	<div class="row">
+		<div class="col-md-12">
+			<h3>Audiences</h3>
+			<p class="text-muted">Members of checked audiences can access this module's challenges.</p>
+			{% if audiences %}
+			<div class="list-group mb-4">
+				{% for a in audiences %}
+				{% set count = a.size %}
+				<label class="list-group-item d-flex align-items-center mb-0" style="cursor:pointer">
+					{% set linked = a in module.audiences %}
+					<input type="checkbox" class="mr-3" autocomplete="off" data-membership="audiences" data-id="{{ a.id }}" data-initial="{{ 1 if linked else 0 }}" {% if linked %}checked{% endif %}>
+					<span class="flex-grow-1">{{ a.name }}</span>
+					<small class="text-muted mr-3">{{ count }} member{{ count | pluralize }}</small>
+					<a href="{{ url_for('admin.audiences_detail', audience_id=a.id) }}" class="text-muted" title="Open audience">
+						<i class="fas fa-external-link-alt"></i>
+					</a>
+				</label>
+				{% endfor %}
+			</div>
+			{% else %}
+			<p class="text-muted">No audiences yet. <a href="{{ url_for('admin.audiences_new') }}">Create one</a>.</p>
+			{% endif %}
+		</div>
+	</div>
+
+	<div class="row">
+		<div class="col-md-12">
+			<h3>
+				Challenges
+				<small class="text-muted"><span data-membership-count="challenges">{{ module.challenges | length }}</span> of {{ challenges | length }} in this module</small>
+			</h3>
+			<div class="form-row align-items-center mb-2">
+				<div class="col">
+					<input type="search" class="form-control" data-membership-search="challenges" placeholder="Search by name or category…" autocomplete="off">
+				</div>
+				<div class="col-auto">
+					<div class="btn-group btn-group-toggle" data-toggle="buttons">
+						<label class="btn btn-outline-secondary active">
+							<input type="radio" name="challenges-filter" data-membership-filter="challenges" value="all" autocomplete="off" checked> All
+						</label>
+						<label class="btn btn-outline-secondary">
+							<input type="radio" name="challenges-filter" data-membership-filter="challenges" value="in" autocomplete="off"> In module
+						</label>
+						<label class="btn btn-outline-secondary">
+							<input type="radio" name="challenges-filter" data-membership-filter="challenges" value="out" autocomplete="off"> Not in module
+						</label>
+					</div>
+				</div>
+			</div>
+			<table class="table table-striped border" data-membership-table="challenges">
+				<thead>
+				<tr>
+					<th class="text-center" style="width: 3rem">
+						<input type="checkbox" data-membership-select-all="challenges" autocomplete="off" title="Toggle all shown">
+					</th>
+					<th>Name</th>
+					<th>Category</th>
+					<th>State</th>
+					<th>Other modules</th>
+				</tr>
+				</thead>
+				<tbody>
+				{% for c in challenges %}
+				<tr data-membership-row data-search="{{ (c.name ~ ' ' ~ (c.category or '')) | lower }}" style="cursor:pointer">
+					{% set linked = c in module.challenges %}
+					<td class="text-center">
+						<input type="checkbox" autocomplete="off" data-membership="challenges" data-id="{{ c.id }}" data-initial="{{ 1 if linked else 0 }}" {% if linked %}checked{% endif %}>
+					</td>
+					<td><a href="{{ url_for('admin.challenges_detail', challenge_id=c.id) }}">{{ c.name }}</a></td>
+					<td>{{ c.category }}</td>
+					<td>{{ challenge_state_badge(c) }}</td>
+					<td>
+						{% set other_modules = c.modules | rejectattr("id", "equalto", module.id) | list %}
+						{% if other_modules %}
+							<ul class="mb-0 pl-3">
+								{% for m in other_modules %}
+									<li><a href="{{ url_for('admin.modules_detail', module_id=m.id) }}">{{ m.name }}</a></li>
+								{% endfor %}
+							</ul>
+						{% else %}
+							<span class="text-muted">-</span>
+						{% endif %}
+					</td>
+				</tr>
+				{% endfor %}
+				<tr data-membership-empty {% if challenges %}style="display: none"{% endif %}>
+					<td colspan="5" class="text-muted text-center">
+						{% if challenges %}Nothing matches.{% else %}No challenges yet.{% endif %}
+					</td>
+				</tr>
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>
+
+<div id="membership-save-bar" class="fixed-bottom bg-light border-top py-2" style="display: none">
+	<div class="container d-flex justify-content-between align-items-center">
+		<span id="membership-summary"></span>
+		<div>
+			<button type="button" class="btn btn-outline-secondary btn-sm mr-2" id="membership-discard">Discard</button>
+			<button type="button" class="btn btn-primary btn-sm" id="membership-save">Save changes</button>
+		</div>
+	</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+	var MODULE_ID = {{ module.id }};
+</script>
+{% endblock %}
+
+{% block entrypoint %}
+	{{ Assets.js("assets/js/pages/module.js", theme="admin") }}
+{% endblock %}

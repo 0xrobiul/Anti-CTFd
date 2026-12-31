@@ -1,0 +1,28 @@
+name: "Cat the Flag"
+author: "0xRobiul"
+category: Misc
+description: |-
+    Welcome! Start your instance, connect to it, and read the flag.
+
+    **Author**: [0xRobiul](https://0xrobiul.me)
+value: 100
+type: container
+
+extra:
+    initial: 100
+    decay: 10
+    minimum: 50
+    image: demo_challenge:latest
+    port: 1337
+    command: ""
+    volumes: ""
+    ctype: tcp
+flags:
+    - {
+        type: "regex",
+        content: 'CTF\{w3lc0me_t0_ant1_ctfd_[0-9a-zA-Z]{12}\}',
+        data: "case_sensitive",
+    }
+
+state: hidden
+version: "0.1"

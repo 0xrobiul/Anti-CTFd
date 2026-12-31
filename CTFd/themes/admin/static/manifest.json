@@ -1,0 +1,260 @@
+{
+  "_CommentBox-BHUClpT2.css": {
+    "file": "assets/CommentBox-BHUClpT2.css",
+    "src": "_CommentBox-BHUClpT2.css"
+  },
+  "_CommentBox-BJwf6zIo.js": {
+    "file": "assets/CommentBox-BJwf6zIo.js",
+    "name": "CommentBox",
+    "imports": [
+      "assets/js/pages/main.js"
+    ],
+    "css": [
+      "assets/CommentBox-BHUClpT2.css"
+    ]
+  },
+  "_echarts-l0sNRNKZ.js": {
+    "file": "assets/echarts-l0sNRNKZ.js",
+    "name": "echarts"
+  },
+  "_echarts.common-BN8SrudX.js": {
+    "file": "assets/echarts.common-BN8SrudX.js",
+    "name": "echarts.common",
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "_graphs-Cv_YL4Ro.js": {
+    "file": "assets/graphs-Cv_YL4Ro.js",
+    "name": "graphs",
+    "imports": [
+      "assets/js/pages/main.js",
+      "_echarts.common-BN8SrudX.js"
+    ]
+  },
+  "_htmlmixed-C1XR4VDI.js": {
+    "file": "assets/htmlmixed-C1XR4VDI.js",
+    "name": "htmlmixed",
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "_tab-DhP8jCmp.js": {
+    "file": "assets/tab-DhP8jCmp.js",
+    "name": "tab",
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "assets/css/admin.scss": {
+    "file": "assets/admin-css-BgKui_Px.css",
+    "src": "assets/css/admin.scss",
+    "isEntry": true,
+    "name": "admin-css",
+    "names": [
+      "admin-css.css"
+    ]
+  },
+  "assets/css/challenge-board.scss": {
+    "file": "assets/challenge-board-css-Cf7GusUc.css",
+    "src": "assets/css/challenge-board.scss",
+    "isEntry": true,
+    "name": "challenge-board-css",
+    "names": [
+      "challenge-board-css.css"
+    ]
+  },
+  "assets/css/codemirror.scss": {
+    "file": "assets/codemirror-css-C8d7LE5O.css",
+    "src": "assets/css/codemirror.scss",
+    "isEntry": true,
+    "name": "codemirror-css",
+    "names": [
+      "codemirror-css.css"
+    ]
+  },
+  "assets/css/fonts.scss": {
+    "file": "assets/fonts-css-encb9A4c.css",
+    "src": "assets/css/fonts.scss",
+    "isEntry": true,
+    "name": "fonts-css",
+    "names": [
+      "fonts-css.css"
+    ]
+  },
+  "assets/css/main.scss": {
+    "file": "assets/main-css-BElKotNQ.css",
+    "src": "assets/css/main.scss",
+    "isEntry": true,
+    "name": "main-css",
+    "names": [
+      "main-css.css"
+    ]
+  },
+  "assets/js/pages/audience.js": {
+    "file": "assets/pages/audience-fx6XLMVG.js",
+    "name": "pages/audience",
+    "src": "assets/js/pages/audience.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "assets/js/pages/challenge.js": {
+    "file": "assets/pages/challenge-CTl9MKmZ.js",
+    "name": "pages/challenge",
+    "src": "assets/js/pages/challenge.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js",
+      "_tab-DhP8jCmp.js",
+      "_CommentBox-BJwf6zIo.js"
+    ],
+    "css": [
+      "assets/challenge-DCcRAAZA.css"
+    ]
+  },
+  "assets/js/pages/challenges.js": {
+    "file": "assets/pages/challenges-DwyhCAxO.js",
+    "name": "pages/challenges",
+    "src": "assets/js/pages/challenges.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "assets/js/pages/configs.js": {
+    "file": "assets/pages/configs-lk9xpTy2.js",
+    "name": "pages/configs",
+    "src": "assets/js/pages/configs.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js",
+      "_tab-DhP8jCmp.js",
+      "_htmlmixed-C1XR4VDI.js"
+    ]
+  },
+  "assets/js/pages/editor.js": {
+    "file": "assets/pages/editor-h8e7VC5w.js",
+    "name": "pages/editor",
+    "src": "assets/js/pages/editor.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js",
+      "_htmlmixed-C1XR4VDI.js",
+      "_CommentBox-BJwf6zIo.js"
+    ]
+  },
+  "assets/js/pages/main.js": {
+    "file": "assets/pages/main-BorGl0DA.js",
+    "name": "pages/main",
+    "src": "assets/js/pages/main.js",
+    "isEntry": true
+  },
+  "assets/js/pages/module.js": {
+    "file": "assets/pages/module-DtYw5DDa.js",
+    "name": "pages/module",
+    "src": "assets/js/pages/module.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "assets/js/pages/notifications.js": {
+    "file": "assets/pages/notifications-BalPFS7N.js",
+    "name": "pages/notifications",
+    "src": "assets/js/pages/notifications.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "assets/js/pages/pages.js": {
+    "file": "assets/pages/pages-cNkY84QW.js",
+    "name": "pages/pages",
+    "src": "assets/js/pages/pages.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "assets/js/pages/reset.js": {
+    "file": "assets/pages/reset-BZc78hFi.js",
+    "name": "pages/reset",
+    "src": "assets/js/pages/reset.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "assets/js/pages/scoreboard.js": {
+    "file": "assets/pages/scoreboard-Dw7nw5gI.js",
+    "name": "pages/scoreboard",
+    "src": "assets/js/pages/scoreboard.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "assets/js/pages/statistics.js": {
+    "file": "assets/pages/statistics-BPcTr7w8.js",
+    "name": "pages/statistics",
+    "src": "assets/js/pages/statistics.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js",
+      "_echarts.common-BN8SrudX.js"
+    ]
+  },
+  "assets/js/pages/submissions.js": {
+    "file": "assets/pages/submissions-yzDGpDCD.js",
+    "name": "pages/submissions",
+    "src": "assets/js/pages/submissions.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "assets/js/pages/team.js": {
+    "file": "assets/pages/team-DjKM0gsO.js",
+    "name": "pages/team",
+    "src": "assets/js/pages/team.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js",
+      "_graphs-Cv_YL4Ro.js",
+      "_CommentBox-BJwf6zIo.js",
+      "_echarts.common-BN8SrudX.js"
+    ]
+  },
+  "assets/js/pages/teams.js": {
+    "file": "assets/pages/teams-Bbo4BfCI.js",
+    "name": "pages/teams",
+    "src": "assets/js/pages/teams.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  },
+  "assets/js/pages/user.js": {
+    "file": "assets/pages/user-tf2Te2vO.js",
+    "name": "pages/user",
+    "src": "assets/js/pages/user.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js",
+      "_graphs-Cv_YL4Ro.js",
+      "_CommentBox-BJwf6zIo.js",
+      "_echarts.common-BN8SrudX.js"
+    ]
+  },
+  "assets/js/pages/users.js": {
+    "file": "assets/pages/users-7j_jkNaY.js",
+    "name": "pages/users",
+    "src": "assets/js/pages/users.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/pages/main.js"
+    ]
+  }
+}
