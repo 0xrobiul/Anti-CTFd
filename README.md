@@ -41,6 +41,14 @@ Players run `/verify` with their CTFd access token. The bot changes their nickna
 - Containers expire automatically and have memory and CPU limits.
 - Admins can manage running containers at `/containers/dashboard`.
 
+Changes made for Anti-CTFd:
+
+- **Signed flag requests:** each container gets a token that only works for its own team and challenge.
+- **Works out of the box:** connects to the local Docker socket by default, with default expiry, memory and CPU limits.
+- **Hostname from `.env`:** set once with `CHALLENGE_HOST`.
+- **Live countdown:** players see the time left in minutes and seconds.
+- **Clearer buttons and messages** for starting, extending and terminating an instance.
+
 ## Setup
 
 You need Docker with Docker Compose, and a CTF running in **Team Mode** (the flag validator doesn't support User Mode).
@@ -175,7 +183,7 @@ It also includes modified versions of these projects:
 
 | Component | Based on | License |
 |---|---|---|
-| Containers plugin | [phannhat17/CTFd-Docker-Plugin](https://github.com/phannhat17/CTFd-Docker-Plugin), a fork of [andyjsmith/CTFd-Docker-Plugin](https://github.com/andyjsmith/CTFd-Docker-Plugin), through [TheFlash2k/containers](https://github.com/TheFlash2k/containers) | [MIT](CTFd/plugins/containers/LICENSE) |
+| Containers plugin | [phannhat17/CTFd-Docker-Plugin](https://github.com/phannhat17/CTFd-Docker-Plugin), a fork of [andyjsmith/CTFd-Docker-Plugin](https://github.com/andyjsmith/CTFd-Docker-Plugin), through [TheFlash2k/containers](https://github.com/TheFlash2k/containers), with modifications by 0xRobiul: signed flag requests, default settings, `.env` hostname and a live countdown | [MIT](CTFd/plugins/containers/LICENSE) |
 | Flag validator | [TheFlash2k/CTFd-Flag-Validator](https://github.com/TheFlash2k/CTFd-Flag-Validator), with modifications by 0xRobiul: signed flag requests, new ban messages and fixes | No license published by the original author |
 
 CTFd credits:
