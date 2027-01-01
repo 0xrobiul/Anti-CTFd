@@ -50,6 +50,40 @@ Changes made for Anti-CTFd:
 - **Live countdown:** players see the time left in minutes and seconds.
 - **Clearer buttons and messages** for starting, extending and terminating an instance.
 
+## How flags are validated
+
+Flags are generated, stored and checked on the server. They are never built into a challenge image.
+
+### Issuing a flag
+
+1. A team starts an instance, and the containers plugin passes the container a `FLAG_TOKEN`. This is an HMAC-SHA256 signature of the challenge and team ID, made with `FLAG_SECRET`.
+2. When the container starts, it sends the token to the flag validator to request its flag.
+3. The validator checks the signature. A request for another team or challenge is refused.
+4. On a team's first request, the validator generates a random flag from the challenge's regex and stores it with the team and challenge ID. Later requests return the same flag.
+
+`FLAG_SECRET` stays on the server and is never passed to a challenge container.
+
+### Checking a submission
+
+| Submitted flag | Result |
+|---|---|
+| The team's own flag | Correct |
+| Doesn't match the challenge's regex | Incorrect |
+| Matches the regex but was never issued, such as a typo | Incorrect, no ban |
+| Issued to another team | **Both teams are banned** |
+
+For container challenges, CTFd asks the validator about never-issued flags during the submission, so the player sees "Incorrect" right away. For other regex challenges, or if the validator can't be reached, the next check changes the solve to a failed attempt.
+
+### Handling bans
+
+Every `VERIFICATION_DELAY` minutes, the validator goes through all correct submissions for challenges with a regex flag and looks up which team each flag was issued to. If a flag belongs to another team:
+
+1. The team that owns the flag and every team that submitted it are banned, even if the owner never submitted it.
+2. The submissions of that flag are deleted, so nobody keeps the points.
+3. The ban is announced in CTFd and on Discord.
+
+A shared flag is accepted at first, and the ban follows at the next check. Only exact flags are compared, so teams with similar or identical solutions aren't affected. Admins can unban a team in the admin panel.
+
 ## Setup
 
 You need Docker with Docker Compose, and a CTF running in **Team Mode** (the flag validator doesn't support User Mode).
