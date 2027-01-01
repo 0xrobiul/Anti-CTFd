@@ -99,19 +99,26 @@ class CTFd:
 
     def get_submitted_flags(self, chal_id) -> List[Dict]:
         logger.info(f"Getting submitted flags for challenge {chal_id}...")
-        r = CTFd.RequestHandler.MakeRequest(
-            mode=CTFd.RequestHandler.GET,
-            url=f"{self.instance}/api/v1/submissions",
-            token=self.token,
-            params={"challenge_id": chal_id, "type": "correct"}
-        )
+        submissions = {} # By ID, so one that shifts between pages isn't counted twice
+        page = 1
+        while page:
+            r = CTFd.RequestHandler.MakeRequest(
+                mode=CTFd.RequestHandler.GET,
+                url=f"{self.instance}/api/v1/submissions",
+                token=self.token,
+                params={"challenge_id": chal_id, "type": "correct", "page": page, "per_page": 100}
+            )
 
-        if r.status_code != 200:    
-            logger.error(f"An error occurred when getting submitted flags: {r.json()}")
-            return []
-        
+            if r.status_code != 200:
+                logger.error(f"An error occurred when getting submitted flags: {r.json()}")
+                return []
+
+            body = r.json()
+            submissions.update({i['id']: i for i in body['data']})
+            page = body['meta']['pagination']['next']
+
         details = []
-        data = r.json()['data']
+        data = list(submissions.values())
 
         if data != []:
             for i in data:
