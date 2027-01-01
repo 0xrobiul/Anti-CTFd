@@ -7,11 +7,12 @@ import uvicorn
 import requests
 from pprint import pprint
 from fastapi import Depends, FastAPI, HTTPException, Request
+from pydantic import BaseModel
 from threading import Thread
 from dotenv import load_dotenv
 from fastapi.responses import PlainTextResponse
 
-from validator.auth    import valid_token
+from validator.auth    import valid_issued_token, valid_token
 from validator.ctfd    import CTFd
 from validator.db      import Database
 from validator.logger  import logger
@@ -39,6 +40,18 @@ async def flag(team_id: str, chal_id: str, token: str = ""):
         return "An error occurred when generating the flag. Please contact the administrator."
     return gen
 
+class IssuedQuery(BaseModel):
+    chal_id: str
+    flag: str
+    token: str
+
+@app.post("/issued")
+def issued(query: IssuedQuery):
+    ''' Lets the containers plugin reject flags that were never generated '''
+    if not valid_issued_token(query.chal_id, query.flag, query.token):
+        raise HTTPException(status_code=403, detail="Invalid token")
+    return {"issued": any(row[3] == query.chal_id for row in db.get(query.flag))}
+
 def local_only(request: Request):
     # Only run_updates() below should trigger checks, not challenge containers
     if request.client.host != "127.0.0.1":
@@ -59,22 +72,15 @@ def updates():
             vals = list(submitted.values())[0]
             flag = db.get(list(submitted.keys())[0])
             if not flag:
-                logger.error(f"Flag {list(submitted.keys())[0]} does not exist in local db")
-                team_id = vals[0]['team']['id']
-                name = ctfd.get_team_name(team_id)
-                if ctfd.ban_team(team_id):
-                    logger.info(f"Successfully banned {name}")
-                else:
-                    logger.error(f"An error occurred when banning {name}")
-                msg['ban'].append(f"**{name}** has been ***BANNED*** for submitting a flag that wasn't even generated for challenge ***{chal_name}***.")
-                bans.append((name, chal_name, "submitting a flag that was never generated"))
-                submission_id = vals[0]['submission_id']
-                logger.info(f"Deleting submission {submission_id}...")
-                if ctfd.delete_submission(submission_id):
-                    logger.info(f"Successfully deleted submission {submission_id}")
-                else:
-                    logger.error(f"An error occurred when deleting submission {submission_id}")
-                msg['msg'].append(f"Submission {submission_id} has been deleted.")
+                # Never generated, so nobody shared it: most likely a typo. Not a ban
+                logger.warning(f"Flag {list(submitted.keys())[0]} does not exist in local db, marking as incorrect")
+                for val in vals:
+                    submission_id = val['submission_id']
+                    if ctfd.mark_incorrect(submission_id, list(submitted.keys())[0], val['user']['id'], val['team']['id'], chal):
+                        logger.info(f"Marked submission {submission_id} as incorrect")
+                    else:
+                        logger.error(f"An error occurred when marking submission {submission_id} as incorrect")
+                    msg['msg'].append(f"Submission {submission_id} has been marked as incorrect.")
                 continue
 
             if len(vals) != 1:

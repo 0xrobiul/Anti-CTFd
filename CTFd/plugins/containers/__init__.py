@@ -8,16 +8,17 @@ import math
 
 from flask import Blueprint, request, Flask, render_template, url_for, redirect, flash
 
-from CTFd.models import db, Solves
+from CTFd.models import db, Flags, Solves
 from CTFd.plugins import register_plugin_assets_directory
-from CTFd.plugins.challenges import CHALLENGE_CLASSES, BaseChallenge
+from CTFd.plugins.challenges import CHALLENGE_CLASSES, BaseChallenge, ChallengeResponse
+from CTFd.plugins.flags import get_flag_class
 from CTFd.utils.decorators import authed_only, admins_only, during_ctf_time_only, ratelimit, require_verified_emails
 from CTFd.utils.user import get_current_user
 from CTFd.utils.modes import get_model
 from CTFd.utils import get_config
 
 from .models import ContainerChallengeModel, ContainerInfoModel, ContainerSettingsModel
-from .container_manager import ContainerManager, ContainerException
+from .container_manager import ContainerManager, ContainerException, flag_was_issued
 
 def get_settings_path():
     import os
@@ -127,6 +128,21 @@ class ContainerChallenge(BaseChallenge):
             setattr(challenge, attr, value)
 
         return ContainerChallenge.calculate_value(challenge)
+
+    @classmethod
+    def attempt(cls, challenge, request):
+        response = super().attempt(challenge, request)
+        if response.status != "correct":
+            return response
+
+        # A regex flag also matches flags that were never issued, such as one with a typo
+        submission = (request.form or request.get_json())["submission"].strip()
+        flags = Flags.query.filter_by(challenge_id=challenge.id).all()
+        if any(f.type != "regex" and get_flag_class(f.type).compare(f, submission) for f in flags):
+            return response
+        if not flag_was_issued(challenge.id, submission):
+            return ChallengeResponse(status="incorrect", message="Incorrect")
+        return response
 
     @classmethod
     def solve(cls, user, team, challenge, request):

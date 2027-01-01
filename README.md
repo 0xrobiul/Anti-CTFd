@@ -21,7 +21,8 @@ Tokens go in `.env`, and all other settings are in `docker-compose.yml`.
 - Generates each team's flag from the challenge's **regex** flag.
 - Only gives a container its own team's flag, using a signed token.
 - Checks correct submissions every `VERIFICATION_DELAY` minutes.
-- Bans both teams when one submits the other's flag, and any team that submits a flag that was never generated.
+- Bans both teams when one submits the other's flag.
+- Counts a flag that was never generated, such as one with a typo, as incorrect instead of banning the team.
 - Deletes the offending submissions, then announces the ban in CTFd and on Discord:
 
 > **🚨 Flag Sharing Detected!**
@@ -144,9 +145,9 @@ See the full guide in [docs/CHALLENGES.md](docs/CHALLENGES.md), and the working 
 
 Test it with two teams before the event. Submitting the same flag from both should ban both.
 
-> **Warning:** every challenge with a regex flag is checked. If its flag doesn't come from the validator, **every team that solves it gets banned**. Use static flags for all other challenges.
+> **Warning:** every challenge with a regex flag is checked. If its flag doesn't come from the validator, **every solve is marked as incorrect**. Use static flags for all other challenges.
 
-> **Warning:** don't delete `validator/flags.db` during an event. Teams that already solved a challenge would be banned.
+> **Warning:** don't delete `validator/flags.db` during an event. Solves with flags it no longer knows would be marked as incorrect.
 
 ## Security notes
 

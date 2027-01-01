@@ -85,7 +85,7 @@ For a website, use the connect type `Web` instead of `TCP`. Players then get an 
 
 ## Rules to follow
 
-- **Always get the flag from the validator.** If a challenge has a regex flag but a hardcoded flag in the image, every team that solves it gets banned.
+- **Always get the flag from the validator.** If a challenge has a regex flag but a hardcoded flag in the image, every solve is marked as incorrect.
 - **Escape `{` and `}`** around the flag as `\{` and `\}`.
 - **Keep the random part long**, at least 10 characters, so flags are unique and can't be guessed.
 - **Don't change the regex** once teams have started the challenge. They keep the flag they were given, which may no longer be accepted.

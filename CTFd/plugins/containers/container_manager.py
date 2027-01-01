@@ -40,6 +40,21 @@ def sign_flag_request(chal_id, team_id) -> str:
     return hmac.new(secret.encode(), f"{chal_id}:{team_id}".encode(), hashlib.sha256).hexdigest()
 
 
+def flag_was_issued(chal_id, flag) -> bool:
+    """Ask the flag validator whether it ever issued this flag"""
+    secret = os.getenv("FLAG_SECRET", "")
+    url = os.getenv("FLAG_VALIDATOR_URL", "http://flagvalidator:9512")
+    token = hmac.new(secret.encode(), f"issued:{chal_id}:{flag}".encode(), hashlib.sha256).hexdigest()
+    try:
+        r = requests.post(f"{url}/issued", json={"chal_id": str(chal_id), "flag": flag, "token": token}, timeout=3)
+        r.raise_for_status()
+        return r.json()["issued"] is not False
+    except (requests.exceptions.RequestException, ValueError, KeyError) as e:
+        # Accept it for now: the validator's own check marks it incorrect later
+        print(f"Could not check a flag with the validator: {e}")
+        return True
+
+
 class ContainerManager:
     def __init__(self, settings, app):
         self.settings = settings

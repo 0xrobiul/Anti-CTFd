@@ -170,6 +170,18 @@ class CTFd:
             logger.error(f"An error occurred when banning team {team_id}: {E}")
             return False
         
+    def mark_incorrect(self, submission_id: str, flag: str, user_id: str, team_id: str, chal_id: str) -> bool:
+        # CTFd's own "mark incorrect" drops the attempt, so replace the solve with a failed submission
+        if not self.delete_submission(submission_id):
+            return False
+        url = f"{self.instance}/api/v1/submissions"
+        data = {"type": "incorrect", "provided": flag, "user_id": user_id, "team_id": team_id, "challenge_id": chal_id}
+        try:
+            return self.RequestHandler.MakeRequest(self.RequestHandler.POST, url, self.token, json=data).status_code == 200
+        except Exception as E:
+            logger.error(f"An error occurred when marking submission {submission_id} as incorrect: {E}")
+            return False
+
     def delete_submission(self, submission_id: str) -> bool:
         logger.info(f"Deleting submission {submission_id}...")
         url = f"{self.instance}/api/v1/submissions/{submission_id}"
