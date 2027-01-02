@@ -144,7 +144,7 @@ function view_container_info(challenge_id) {
             console.log(data);
         } else {
             resetAlert();
-            alert.append(data.message);
+            alert.append(data.error || data.message);
             alert.classList.toggle('alert-danger');
             toggleChallengeUpdate();
             console.log(data);
@@ -174,12 +174,10 @@ function container_request(challenge_id) {
             // Container error
             alert.append(data.error);
             alert.classList.toggle('alert-danger');
-            toggleChallengeCreate();
         } else if (data.message !== undefined) {
             // CTFd error
             alert.append(data.message);
             alert.classList.toggle('alert-danger');
-            toggleChallengeCreate();
         } else {
             // Success
             createChallengeLinkElement(data, alert);

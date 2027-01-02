@@ -1,0 +1,75 @@
+{% extends "admin/base.html" %}
+
+{% import 'container_macros.html' as m %}
+{% set tip = 'data-toggle="tooltip" data-container="body" data-boundary="window"'|safe %}
+
+{% block content %}
+
+{{ m.style() }}
+
+<div class="jumbotron">
+	<div class="container">
+		<h1>Audit Log</h1>
+	</div>
+</div>
+
+<div class="container">
+	<div class="row">
+		<div class="col-md-12">
+			{{ m.search(fields, field, q, "Search for matching entry") }}
+		</div>
+	</div>
+
+	<hr>
+
+	<div class="row">
+		<div class="col-md-12">
+			<div class="float-right pb-3">
+				<div class="btn-group" role="group">
+					<a class="btn btn-outline-secondary" href="{{ url_for('.route_containers_dashboard') }}"
+						{{ tip }} title="Containers" aria-label="Containers">
+						<i class="btn-fa fas fa-server"></i>
+					</a>
+					<a class="btn btn-outline-secondary" href="{{ url_for('.route_cheating') }}"
+						{{ tip }} title="Flag sharing" aria-label="Flag sharing">
+						<i class="btn-fa fas fa-user-secret"></i>
+					</a>
+					<button type="button" class="btn btn-outline-secondary" onclick="window.location.reload()"
+						{{ tip }} title="Refresh" aria-label="Refresh">
+						<i class="btn-fa fas fa-sync-alt"></i>
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="row">
+		<div class="col-md-12 table-responsive">
+			<table class="table table-striped border">
+				<thead>
+					<tr>
+						<th class="text-center sort-col"><b>Date</b></th>
+						<th class="sort-col"><b>Action</b></th>
+						<th class="sort-col"><b>Details</b></th>
+						<th class="sort-col"><b>By</b></th>
+						<th class="sort-col"><b>IP</b></th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for entry in page.items %}
+					<tr>
+						<td class="text-center text-nowrap">{{ m.time(entry.created_at) }}</td>
+						<td class="text-nowrap">{{ entry.action }}</td>
+						<td class="text-break">{{ entry.details }}</td>
+						<td>{{ entry.actor }}</td>
+						<td>{{ entry.ip or '–' }}</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+			{% if not page.items %}<p class="text-muted text-center">{{ 'No matching entries.' if q else 'Nothing has been logged yet.' }}</p>{% endif %}
+			{{ m.pages(page, prev_page, next_page) }}
+		</div>
+	</div>
+</div>
+{% endblock %}

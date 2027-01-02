@@ -1,6 +1,4 @@
 import atexit
-import hashlib
-import hmac
 import os
 import time
 import json
@@ -13,7 +11,13 @@ import paramiko.ssh_exception
 import requests
 
 from CTFd.models import db
+from .flags import sign_flag_request
+from .lock import file_lock
 from .models import ContainerInfoModel
+
+
+# Containers on this network can't reach each other, only their published ports are open
+NETWORK = "anti-ctfd-challenges"
 
 
 class ContainerException(Exception):
@@ -29,30 +33,6 @@ class ContainerException(Exception):
             return self.message
         else:
             return "Unknown Container Exception"
-
-
-def sign_flag_request(chal_id, team_id) -> str:
-    """Token that lets a container request its own team's flag. Must match validator/validator/auth.py"""
-    secret = os.getenv("FLAG_SECRET", "")
-    if not secret:
-        print("FLAG_SECRET is not set, so containers can't request flags")
-        return ""
-    return hmac.new(secret.encode(), f"{chal_id}:{team_id}".encode(), hashlib.sha256).hexdigest()
-
-
-def flag_was_issued(chal_id, flag) -> bool:
-    """Ask the flag validator whether it ever issued this flag"""
-    secret = os.getenv("FLAG_SECRET", "")
-    url = os.getenv("FLAG_VALIDATOR_URL", "http://flagvalidator:9512")
-    token = hmac.new(secret.encode(), f"issued:{chal_id}:{flag}".encode(), hashlib.sha256).hexdigest()
-    try:
-        r = requests.post(f"{url}/issued", json={"chal_id": str(chal_id), "flag": flag, "token": token}, timeout=3)
-        r.raise_for_status()
-        return r.json()["issued"] is not False
-    except (requests.exceptions.RequestException, ValueError, KeyError) as e:
-        # Accept it for now: the validator's own check marks it incorrect later
-        print(f"Could not check a flag with the validator: {e}")
-        return True
 
 
 class ContainerManager:
@@ -169,6 +149,18 @@ class ContainerManager:
             return False
         return container[0].status == "running"
 
+    def get_network(self) -> str:
+        """The network for challenge containers. Creates it if it doesn't exist"""
+        try:
+            with file_lock("network", ContainerException("Docker is busy. Please try again")):
+                if not self.client.networks.list(names=[f"^{NETWORK}$"]):
+                    self.client.networks.create(
+                        NETWORK, driver="bridge", options={"com.docker.network.bridge.enable_icc": "false"})
+        except docker.errors.APIError as e:
+            print(f"Could not create the Docker network {NETWORK}: {e}")
+            raise ContainerException("Could not create the challenge network")
+        return NETWORK
+
     @run_command
     def create_container(self, chal_id: str, team_id: str, user_id: str, image: str, port: int, command: str, volumes: str):
         kwargs = {}
@@ -200,6 +192,10 @@ class ContainerManager:
             except json.decoder.JSONDecodeError:
                 raise ContainerException("Volumes JSON string is invalid")
 
+        # Where containers request their flag, if it isn't the address built into the image
+        flag_server = os.getenv("FLAG_SERVER", "").strip().rstrip("/")
+        network = self.get_network()
+
         try:
             return self.client.containers.run(
                 image,
@@ -207,8 +203,11 @@ class ContainerManager:
                 command=command,
                 detach=True,
                 auto_remove=True,
-                environment={"CHALLENGE_ID": chal_id, "TEAM_ID": team_id, "USER_ID": user_id,
-                             "FLAG_TOKEN": sign_flag_request(chal_id, team_id)},
+                # ACCOUNT_ID is the team, or the player in User Mode
+                environment={"CHALLENGE_ID": chal_id, "ACCOUNT_ID": team_id, "USER_ID": user_id,
+                             "FLAG_TOKEN": sign_flag_request(chal_id, team_id),
+                             **({"FLAG_SERVER": flag_server} if flag_server else {})},
+                network=network,
                 **kwargs
             )
         except docker.errors.ImageNotFound:

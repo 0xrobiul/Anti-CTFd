@@ -30,10 +30,8 @@
         "docker_hostname": "localhost",
         "container_expiration": "30",
         "container_maxmemory": "512",
-        "container_maxcpu": "0.5"
-    },
-
-    "vars" : {
-        "MAX_CONTAINERS_ALLOWED": 4
+        "container_maxcpu": "0.5",
+        "container_limit": "4",
+        "ban_mode": "manual"
     }
 }

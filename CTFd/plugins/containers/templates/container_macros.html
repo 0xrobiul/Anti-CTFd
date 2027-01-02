@@ -1,0 +1,113 @@
+{% macro time(unix) %}
+{# The hidden number makes CTFd's column sorting work by date #}
+<span class="d-none">{{ unix }}</span><span data-time="{{ unix * 1000 }}">{{ unix|format_time }}</span>
+{% endmacro %}
+
+{% macro style() %}
+<style>
+	/* A tooltip over its own button would hide and show in a loop */
+	.tooltip {
+		pointer-events: none;
+	}
+
+	.flag-cell {
+		min-width: 310px;
+	}
+
+	.flag-cell pre.full-flag {
+		white-space: pre-wrap;
+		word-break: break-all;
+	}
+</style>
+{% endmacro %}
+
+{% macro flag(value) %}
+<div class="d-flex align-items-start">
+	<button class="btn btn-link p-0 copy-flag" type="button" aria-label="Copy flag">
+		<i class="fas fa-clipboard"></i>
+	</button>
+	<pre class="mb-0 pl-2" title="{{ value }}">{{ value|truncate(28, True, '...', 0) }}</pre>
+	{% if value|length > 28 %}
+	<button class="btn btn-link p-0 pl-1 show-flag" type="button" aria-label="Show full flag">
+		<i class="fas fa-eye"></i>
+	</button>
+	{% endif %}
+</div>
+{% endmacro %}
+
+{% macro flag_script() %}
+<script>
+	// Flags
+	function showFlag(button, full) {
+		const pre = button.parentElement.querySelector("pre");
+		pre.classList.toggle("full-flag", full);
+		pre.textContent = full ? pre.title : `${pre.title.substring(0, 25)}...`;
+		button.querySelector("i").className = `fas ${full ? "fa-eye-slash" : "fa-eye"}`;
+	}
+	const showButtons = [...document.querySelectorAll(".show-flag")];
+	const isFull = (button) => button.querySelector("i").classList.contains("fa-eye-slash");
+	showButtons.forEach((button) => button.addEventListener("click", () => showFlag(button, !isFull(button))));
+	document.getElementById("full-flags-button").addEventListener("click", () => {
+		const full = !showButtons.every(isFull);
+		showButtons.forEach((button) => showFlag(button, full));
+	});
+
+	async function copyText(text) {
+		if (navigator.clipboard) return navigator.clipboard.writeText(text);
+		// Browsers only offer the clipboard API on HTTPS and localhost
+		const area = document.createElement("textarea");
+		area.value = text;
+		document.body.append(area);
+		area.select();
+		document.execCommand("copy");
+		area.remove();
+	}
+	document.querySelectorAll(".copy-flag").forEach((button) => {
+		button.addEventListener("click", async () => {
+			const icon = button.querySelector("i");
+			try {
+				await copyText(button.parentElement.querySelector("pre").title);
+				icon.className = "fas fa-check text-success";
+			} catch (e) {
+				icon.className = "fas fa-times text-danger";
+			}
+			setTimeout(() => { icon.className = "fas fa-clipboard"; }, 1500);
+		});
+	});
+</script>
+{% endmacro %}
+
+{% macro search(fields, field, q, placeholder) %}
+<form method="GET" class="form-inline">
+	<div class="form-group col-md-2 pr-0">
+		<select name="field" class="form-control custom-select w-100" aria-label="Search in">
+			{% for key, label in fields.items() %}
+			<option value="{{ key }}" {{ 'selected' if key == field }}>{{ label }}</option>
+			{% endfor %}
+		</select>
+	</div>
+	<div class="form-group col-md-8">
+		<input type="search" name="q" value="{{ q }}" class="form-control w-100" autocomplete="off" placeholder="{{ placeholder }}" aria-label="Search">
+	</div>
+	<div class="form-group col-md-2">
+		<button type="submit" class="btn btn-primary w-100" aria-label="Search">
+			<i class="fas fa-search" aria-hidden="true"></i>
+		</button>
+	</div>
+</form>
+{% endmacro %}
+
+{% macro pages(page, prev_page, next_page) %}
+{% if page.pages > 1 %}
+<div class="text-center">Page
+	<br>
+	{% if page.page != 1 %}<a href="{{ prev_page }}">&lt;&lt;&lt;</a>{% endif %}
+	<select class="page-select" aria-label="Page">
+		{% for number in range(1, page.pages + 1) %}
+		<option {{ 'selected' if page.page == number }}>{{ number }}</option>
+		{% endfor %}
+	</select>
+	{% if page.next_num %}<a href="{{ next_page }}">&gt;&gt;&gt;</a>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}

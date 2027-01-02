@@ -1,271 +1,259 @@
 {% extends "admin/base.html" %}
 
+{% import 'container_macros.html' as m %}
+{% set tip = 'data-toggle="tooltip" data-container="body" data-boundary="window"'|safe %}
 
 {% block content %}
 
-<style>
-	.containers-kill-btn {
-		padding: 5px;
-		line-height: 0
-	}
-
-	.containers-container {
-		max-width: none;
-	}
-</style>
+{{ m.style() }}
 
 <div class="jumbotron">
 	<div class="container">
 		<h1>Containers</h1>
 	</div>
 </div>
-<div class="container containers-container">
-	{% with messages = get_flashed_messages() %}
-	{% if messages %}
-	{% for message in messages %}
-	<div class="alert alert-danger" role="alert">
-		{{ message }}
-	</div>
+
+<div class="container">
+	{% for message in get_flashed_messages() %}
+	<div class="alert alert-danger" role="alert">{{ message }}</div>
 	{% endfor %}
+	{% if pending %}
+	<div class="alert alert-warning" role="alert">
+		<a class="alert-link" href="{{ url_for('.route_cheating') }}">{{ pending }} flag sharing {{ 'case' if pending == 1 else 'cases' }}</a> waiting for your decision.
+	</div>
 	{% endif %}
-	{% endwith %}
-	<button class="btn btn-success" onclick="window.location.reload()"><i class="fas fa-sync"></i></button>
-	<button class="btn btn-danger" id="container-purge-btn" onclick="purgeContainers()" style="float:right">Purge All
-		Containers</button>
-	<a class="btn btn-primary" href="{{ url_for('.route_containers_settings') }}"
-		style="float:right;margin-right:10px">Settings</a>
+	<div id="action-error" class="alert alert-danger" role="alert" style="white-space: pre-line" hidden></div>
 
-	{% if connected %}
-	<span class="badge badge-success">Docker Connected</span>
-	{% else %}
-	<span class="badge badge-danger">Docker Not Connected</span>
-	{% endif %}
-
-	<div class="mt-3">
-		<label for="team-filter"><strong>Filter </strong></label>
-		<div class="row">
-			<div class="col-md-4">
-				<div class="form-group">
-					<select id="team-filter" class="form-control">
-						<option value="">All Teams/Users</option>
-						<!-- Add options for teams dynamically based on your data -->
+	<div class="row">
+		<div class="col-md-12">
+			<form id="search-form" class="form-inline">
+				<div class="form-group col-md-2 pr-0">
+					<select id="search-field" class="form-control custom-select w-100" aria-label="Search in">
+						<option value="">All</option>
+						<option value="challenge">Challenge</option>
+						{% if team_mode %}<option value="team">Team</option>{% endif %}
+						<option value="user">User</option>
+						<option value="flag">Flag</option>
+						<option value="port">Port</option>
 					</select>
 				</div>
-			</div>
-			<div class="col-md-4">
-				<div class="form-group">
-					<select id="challenge-filter" class="form-control">
-						<option value="">All Challenges</option>
-						<!-- Add options for challenges dynamically based on your data -->
-					</select>
+				<div class="form-group col-md-8">
+					<input type="search" id="search" class="form-control w-100" autocomplete="off"
+						placeholder="Search for matching container" aria-label="Search">
 				</div>
-			</div>
-			<div class="col-md-4">
-				<button class="btn btn-primary" id="apply-filter-btn" onclick="applyFilters()">Apply Filters</button>
+				<div class="form-group col-md-2">
+					<button type="submit" class="btn btn-primary w-100" aria-label="Search">
+						<i class="fas fa-search" aria-hidden="true"></i>
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<hr>
+
+	<div class="row">
+		<div class="col-md-12">
+			{% if connected %}
+			<span class="badge badge-success">Docker Connected</span>
+			{% else %}
+			<span class="badge badge-danger">Docker Not Connected</span>
+			{% endif %}
+			<div class="float-right pb-3">
+				<div class="btn-group" role="group">
+					<a class="btn btn-outline-secondary" href="{{ url_for('.route_containers_settings') }}"
+						{{ tip }} title="Settings" aria-label="Settings">
+						<i class="btn-fa fas fa-cog"></i>
+					</a>
+					<a class="btn btn-outline-secondary" href="{{ url_for('.route_cheating') }}"
+						{{ tip }} title="Flag sharing" aria-label="Flag sharing">
+						<i class="btn-fa fas fa-user-secret"></i>
+					</a>
+					<a class="btn btn-outline-secondary" href="{{ url_for('.route_audit') }}"
+						{{ tip }} title="Audit log" aria-label="Audit log">
+						<i class="btn-fa fas fa-history"></i>
+					</a>
+					<button type="button" class="btn btn-outline-secondary" id="refresh-button"
+						{{ tip }} title="Refresh" aria-label="Refresh">
+						<i class="btn-fa fas fa-sync-alt"></i>
+					</button>
+					<button type="button" class="btn btn-outline-primary" id="full-flags-button"
+						{{ tip }} title="Show full flags" aria-label="Show full flags">
+						<i class="btn-fa fas fa-flag"></i>
+					</button>
+					<button type="button" class="btn btn-outline-success" data-action="regenerate"
+						{{ tip }} title="Regenerate selected flags and restart their containers" aria-label="Regenerate selected flags and restart their containers">
+						<i class="btn-fa fas fa-key"></i>
+					</button>
+					<button type="button" class="btn btn-outline-secondary" data-action="stop"
+						{{ tip }} title="Stop selected containers and keep their flags" aria-label="Stop selected containers and keep their flags">
+						<i class="btn-fa fas fa-power-off"></i>
+					</button>
+					<button type="button" class="btn btn-outline-danger" data-action="delete"
+						{{ tip }} title="Delete selected flags and containers" aria-label="Delete selected flags and containers">
+						<i class="btn-fa fas fa-trash-alt"></i>
+					</button>
+				</div>
 			</div>
 		</div>
-    </div>
+	</div>
 
-	<table class="table">
-		{% if containers %}
-		{% for c in containers %}
-		<thead>
-			<tr>
-				<td><strong>Container ID</strong>
-				</td>
-				<td><strong>Image</strong>
-				</td>
-				<td><strong>Challenge</strong>
-				</td>
-				{% if c.team == None %}
-				<td><strong>User</strong></td>
-				{% else %}
-				<td><strong>User</strong></td>
-				<td><strong>Team</strong></td>
-				{% endif %}
-				<td><strong>Port</strong>
-				</td>
-				<td><strong>Created</strong>
-				</td>
-				<td><strong>Expires</strong>
-				</td>
-				<td><strong>Running</strong>
-				</td>
-				<td><strong>Kill</strong>
-			</tr>
-		</thead>
-		<tbody id="container-table-body">
-			
-			<tr>
-				<td class="container_item" id="{{ c.container_id }}">{{ c.container_id[:12] }}</td>
-				<td>{{ c.challenge.image }}</td>
-				<td>{{ c.challenge.name }} [{{ c.challenge_id }}]</td>
-				{% if c.team == None %}
-					<td>{{ c.user.name }} [{{ c.user_id }}]</td>
-				{% else %}
-					<td>{{ c.user.name }} [{{ c.user_id }}]</td> 
-					<td>{{ c.team.name }} [{{ c.team_id }}]</td>
-			   	{% endif %}
-				<td>{{ c.port }}</td>
-				<td>{{ c.timestamp|format_time }}</td>
-				<td>{{ c.expires|format_time }}</td>
-				{% if c.is_running %}
-				<td><span class="badge badge-success">Yes</span></td>
-				{% else %}
-				<td><span class="badge badge-danger">No</span></td>
-				{% endif %}
-				<td><button class="btn btn-danger containers-kill-btn"
-						onclick="killContainer('{{ c.container_id }}')"><i class="fa fa-times"></i></button></td>
-			</tr>
-		</tbody>
-		{% endfor %}
-		{% endif %}
-	</table>
+	<div class="row">
+		<div class="col-md-12 table-responsive">
+			<table id="containers" class="table table-striped border">
+				<thead>
+					<tr>
+						<th class="border-right" data-checkbox>
+							<div class="form-check text-center">
+								<input type="checkbox" class="form-check-input" autocomplete="off" aria-label="Select all" data-checkbox-all>&nbsp;
+							</div>
+						</th>
+						{% if team_mode %}<th class="sort-col"><b>Team</b></th>{% endif %}
+						<th class="sort-col"><b>User</b></th>
+						<th class="sort-col"><b>Challenge</b></th>
+						<th class="sort-col"><b>Flag</b></th>
+						<th class="text-center sort-col"><b>Generated</b></th>
+						<th class="text-center sort-col"><b>Port</b></th>
+						<th class="text-center sort-col"><b>Expires</b></th>
+						<th class="text-center sort-col"><b>Running</b></th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for r in rows %}
+					{% set c, f = r.container, r.flag %}
+					{% set user = c.user if c else (none if team_mode else r.owner) %}
+					<tr data-flag-id="{{ f.id if f }}" data-container-id="{{ c.container_id if c }}" data-owner="{{ r.owner.name }}">
+						<td class="border-right" data-checkbox>
+							<div class="form-check text-center">
+								<input type="checkbox" class="form-check-input" autocomplete="off" aria-label="Select {{ r.owner.name }}, {{ r.challenge.name }}">&nbsp;
+							</div>
+						</td>
+						{% if team_mode %}
+						<td data-field="team">
+							<a href="{{ url_for('admin.teams_detail', team_id=r.owner.id) }}">{{ r.owner.name }}</a>
+						</td>
+						{% endif %}
+						<td data-field="user">
+							{% if user %}<a href="{{ url_for('admin.users_detail', user_id=user.id) }}">{{ user.name }}</a>{% else %}–{% endif %}
+						</td>
+						<td data-field="challenge">
+							<a href="{{ url_for('admin.challenges_detail', challenge_id=r.challenge.id) }}">{{ r.challenge.name }}</a>
+						</td>
+						<td class="flag-cell" data-field="flag" data-value="{{ f.flag if f }}">
+							{% if f %}
+							{{ m.flag(f.flag) }}
+							{% else %}–{% endif %}
+						</td>
+						<td class="text-center">{% if f and f.created_at %}{{ m.time(f.created_at) }}{% elif f %}Unknown{% else %}–{% endif %}</td>
+						<td class="text-center" data-field="port">{{ c.port if c else '–' }}</td>
+						<td class="text-center">{% if c %}{{ m.time(c.expires) }}{% else %}–{% endif %}</td>
+						<td class="text-center">
+							{% if c %}
+							<span class="badge badge-{{ 'success' if c.is_running else 'danger' }}" {{ tip }}
+								title="{{ c.container_id[:12] }}, {{ c.challenge.image }}">{{ 'Yes' if c.is_running else 'Stopped' }}</span>
+							{% else %}
+							<span class="badge badge-secondary">No</span>
+							{% endif %}
+						</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+			<p id="no-match" class="text-muted text-center" {{ 'hidden' if rows }}>
+				{{ 'No matching containers.' if rows else 'No containers or flags yet. They appear here once a team starts a challenge.' }}
+			</p>
+		</div>
+	</div>
 </div>
-
 {% endblock %}
 
 {% block scripts %}
+{{ m.flag_script() }}
 <script>
+	const rows = [...document.querySelectorAll("#containers tbody tr")];
 
-	let globalData; 
-	fetch('/containers/api/running_containers')
-		.then((response) => {
-			if (!response.ok) {
-			throw new Error('Network response was not ok');
-			}
-			return response.json();
-		})
-		.then((data) => {
-			globalData = data;
-			// Data has been successfully fetched and parsed
-			// Now you can populate the teams and challenges selects
-			const teamSelect = document.getElementById("team-filter");
-			const challengeSelect = document.getElementById("challenge-filter");
+	// Search
+	const searchForm = document.getElementById("search-form");
+	const searchField = document.getElementById("search-field");
+	const searchText = document.getElementById("search");
 
-			// Populate the teams select
-			data.teams.forEach((team) => {
-				const option = document.createElement("option");
-				option.value = team;
-				option.text = team;
-				teamSelect.appendChild(option);
-			});
+	function applySearch() {
+		const query = searchText.value.trim().toLowerCase();
+		const selector = searchField.value ? `[data-field="${searchField.value}"]` : "[data-field]";
+		rows.forEach((row) => {
+			row.hidden = ![...row.querySelectorAll(selector)].some((cell) =>
+				(cell.dataset.value ?? cell.textContent).trim().toLowerCase().includes(query));
+			if (row.hidden) row.querySelector("input[type=checkbox]").checked = false;
+		});
+		if (rows.length) document.getElementById("no-match").hidden = rows.some((row) => !row.hidden);
+	}
+	searchForm.addEventListener("input", applySearch);
 
-			// Populate the challenges select
-			data.challenges.forEach((challenge) => {
-				const option = document.createElement("option");
-				option.value = challenge;
-				option.text = challenge;
-				challengeSelect.appendChild(option);
-			});
-		})
-		.catch((error) => {
-			console.error('There was a problem with the fetch operation:', error);
+	// Reload for new and expired containers, keeping the search
+	function refresh() {
+		sessionStorage.setItem("containers-search", JSON.stringify([searchField.value, searchText.value]));
+		window.location.reload();
+	}
+	document.getElementById("refresh-button").addEventListener("click", refresh);
+	const savedSearch = JSON.parse(sessionStorage.getItem("containers-search"));
+	sessionStorage.removeItem("containers-search");
+	if (savedSearch) {
+		[searchField.value, searchText.value] = savedSearch;
+		applySearch();
+	}
+	searchForm.addEventListener("submit", (event) => {
+		event.preventDefault();
+		applySearch();
 	});
 
-	function applyFilters() {
-		const selectedTeam = document.getElementById("team-filter").value;
-		const selectedChallenge = document.getElementById("challenge-filter").value;
+	// Actions on the selected rows
+	const errorBox = document.getElementById("action-error");
+	function showError(text) {
+		errorBox.textContent = text;
+		errorBox.hidden = !text;
+	}
+	showError(sessionStorage.getItem("containers-error") || "");
+	sessionStorage.removeItem("containers-error");
 
-		const responseData = globalData;
+	const stop = (containerId) => ["POST", "kill", { container_id: containerId }];
+	const actions = {
+		regenerate: ({ flagId }) => flagId && ["POST", `flags/${flagId}/regenerate`, {}],
+		stop: ({ containerId }) => containerId && stop(containerId),
+		delete: ({ flagId, containerId }) => (flagId ? ["DELETE", `flags/${flagId}`, {}] : stop(containerId)),
+	};
+	const actionButtons = document.querySelectorAll("button[data-action]");
 
-		const containerTableBody = document.getElementById("container-table-body");
-		containerTableBody.innerHTML = "";
+	async function runAction(action) {
+		const selected = rows.filter((row) => !row.hidden && row.querySelector("input[type=checkbox]").checked);
+		const jobs = selected.map((row) => [row, actions[action](row.dataset)]).filter(([, job]) => job);
+		if (!jobs.length) {
+			showError(!selected.length ? "Select at least one row first."
+				: action === "stop" ? "None of the selected rows has a container." : "None of the selected rows has a flag.");
+			return;
+		}
 
-		// Iterate through the containers in the JSON response
-		responseData.containers.forEach((container) => {
-			// Check if the container's team matches the selected team or if no team is selected
-			const isTeamMatch = selectedTeam === "" || container.team === selectedTeam || container.user === selectedTeam;
-			const isChallengeMatch = selectedChallenge === "" || container.challenge === selectedChallenge;
-
-			if (isTeamMatch && isChallengeMatch) {
-				// Create a new table row and populate it with container data
-				const newRow = document.createElement("tr");
-				if (typeof container.team === 'undefined') {
-					newRow.innerHTML = `
-						<td class="container_item" id="${container.container_id}">${container.container_id.slice(0, 12)}</td>
-						<td>${container.image}</td>
-						<td>${container.challenge}</td>
-						<td>${container.user}</td>
-						<td>${container.port}</td>
-						<td>${new Date(container.created * 1000).toLocaleString()}</td>
-						<td>${new Date(container.expires * 1000).toLocaleString()}</td>
-						<td><span class="badge badge-${container.is_running ? 'success' : 'danger'}">${container.is_running ? 'Yes' : 'No'}</span></td>
-						<td><button class="btn btn-danger containers-kill-btn" onclick="killContainer('${container.container_id}')"><i class="fa fa-times"></i></button></td>
-					`;
-				} else {
-					newRow.innerHTML = `
-						<td class="container_item" id="${container.container_id}">${container.container_id.slice(0, 12)}</td>
-						<td>${container.image}</td>
-						<td>${container.challenge}</td>
-						<td>${container.user}</td>
-						<td>${container.team}</td>
-						<td>${container.port}</td>
-						<td>${new Date(container.created * 1000).toLocaleString()}</td>
-						<td>${new Date(container.expires * 1000).toLocaleString()}</td>
-						<td><span class="badge badge-${container.is_running ? 'success' : 'danger'}">${container.is_running ? 'Yes' : 'No'}</span></td>
-						<td><button class="btn btn-danger containers-kill-btn" onclick="killContainer('${container.container_id}')"><i class="fa fa-times"></i></button></td>
-					`;
-				}
-			
-				// Append the new row to the table body
-				containerTableBody.appendChild(newRow);
+		showError("");
+		actionButtons.forEach((button) => { button.disabled = true; });
+		const errors = [];
+		for (const [row, [method, path, body]] of jobs) {
+			let error = "Could not reach CTFd. Please try again.";
+			try {
+				const response = await fetch(`{{ request.script_root }}/containers/api/${path}`, {
+					method,
+					headers: { "Content-Type": "application/json", "CSRF-Token": init.csrfNonce },
+					body: JSON.stringify(body),
+				});
+				const result = await response.json();
+				error = result.success ? "" : result.error || error;
+			} catch (e) {
+				console.error(e);
 			}
-		});
-	}
-
-	function purgeContainers() {
-	var path = "/containers/api/purge";
-	var purgeButton = document.getElementById("container-purge-btn");
-
-	purgeButton.setAttribute("disabled", "disabled");
-
-	fetch(path, {
-		method: "POST",
-		headers: {
-		"Content-Type": "application/json",
-		"Accept": "application/json",
-		"CSRF-Token": init.csrfNonce,
-		},
-	})
-		.then((response) => response.json())
-		.then((data) => {
-		if (data.success == undefined) {
-			purgeButton.removeAttribute("disabled");
-		} else {
-			window.location.reload();
+			if (error) errors.push(`${row.dataset.owner}: ${error}`);
 		}
-		console.log(data);
-		})
-		.catch((error) => {
-		console.error("Error:", error);
-		});
+		if (errors.length) sessionStorage.setItem("containers-error", errors.join("\n"));
+		refresh();
 	}
 
-	function killContainer(container_id) {
-	var path = "/containers/api/kill";
-
-	fetch(path, {
-		method: "POST",
-		headers: {
-		"Content-Type": "application/json",
-		"Accept": "application/json",
-		"CSRF-Token": init.csrfNonce,
-		},
-		body: JSON.stringify({ container_id: container_id }),
-	})
-		.then((response) => response.json())
-		.then((data) => {
-		if (data.success == undefined) {
-			purgeButton.removeAttribute("disabled");
-		} else {
-			window.location.reload();
-		}
-		console.log(data);
-		})
-		.catch((error) => {
-		console.error("Error:", error);
-		});
-	}
+	actionButtons.forEach((button) => button.addEventListener("click", () => runAction(button.dataset.action)));
 </script>
 {% endblock %}

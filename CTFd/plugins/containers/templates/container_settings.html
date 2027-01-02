@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}
+{% set who = 'team' if team_mode else 'player' %}
 {% block content %}
 <div class="jumbotron">
 	<div class="container">
@@ -54,6 +55,22 @@
 					</label>
 					<input class="form-control" type="text" name="container_maxcpu" id="container_maxcpu"
 						placeholder="e.g. 1.5" value='{{ settings.container_maxcpu|default("") }}' />
+				</div>
+				<div class="form-group">
+					<label for="container_limit">
+						Maximum running containers per {{ who }} (0 = no limit)
+					</label>
+					<input class="form-control" type="number" min="0" step="1" name="container_limit" id="container_limit"
+						placeholder="e.g. 4" value='{{ settings.container_limit|default("") }}' />
+				</div>
+				<div class="form-group">
+					<label for="ban_mode">
+						When a {{ who }} submits another {{ who }}'s flag
+					</label>
+					<select class="form-control custom-select" name="ban_mode" id="ban_mode">
+						<option value="auto" {{ 'selected' if settings.ban_mode != 'manual' }}>Automatic: ban both {{ who }}s</option>
+						<option value="manual" {{ 'selected' if settings.ban_mode == 'manual' }}>Manual: only report it, an admin decides</option>
+					</select>
 				</div>
 				<div class="col-md-13 text-center">
 					<button type="submit" tabindex="0" class="btn btn-md btn-success btn-outlined">

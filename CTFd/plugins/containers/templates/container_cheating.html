@@ -1,0 +1,147 @@
+{% extends "admin/base.html" %}
+
+{% import 'container_macros.html' as m %}
+{% set tip = 'data-toggle="tooltip" data-container="body" data-boundary="window"'|safe %}
+
+{% set who = 'team' if team_mode else 'player' %}
+{% block content %}
+
+{{ m.style() }}
+
+<div class="jumbotron">
+	<div class="container">
+		<h1>Flag Sharing</h1>
+	</div>
+</div>
+
+<div class="container">
+	<div id="action-error" class="alert alert-danger" role="alert" hidden></div>
+
+	<div class="row">
+		<div class="col-md-12">
+			{{ m.search(fields, field, q, "Search for matching case") }}
+		</div>
+	</div>
+
+	<hr>
+
+	<div class="row">
+		<div class="col-md-12">
+			<a href="{{ url_for('.route_containers_settings') }}#ban_mode" class="badge badge-{{ 'warning' if manual else 'success' }}" {{ tip }}
+				title="{{ 'An admin decides on each case' if manual else 'Both ' ~ who ~ 's are banned right away' }}. Click to change">{{ 'Manual' if manual else 'Automatic' }} bans</a>
+			<div class="float-right pb-3">
+				<div class="btn-group" role="group">
+					<a class="btn btn-outline-secondary" href="{{ url_for('.route_containers_dashboard') }}"
+						{{ tip }} title="Containers" aria-label="Containers">
+						<i class="btn-fa fas fa-server"></i>
+					</a>
+					<a class="btn btn-outline-secondary" href="{{ url_for('.route_audit') }}"
+						{{ tip }} title="Audit log" aria-label="Audit log">
+						<i class="btn-fa fas fa-history"></i>
+					</a>
+					<button type="button" class="btn btn-outline-secondary" onclick="window.location.reload()"
+						{{ tip }} title="Refresh" aria-label="Refresh">
+						<i class="btn-fa fas fa-sync-alt"></i>
+					</button>
+					<button type="button" class="btn btn-outline-primary" id="full-flags-button"
+						{{ tip }} title="Show full flags" aria-label="Show full flags">
+						<i class="btn-fa fas fa-flag"></i>
+					</button>
+					<button type="button" class="btn btn-outline-success" data-action="dismiss"
+						{{ tip }} title="Dismiss selected cases, no ban" aria-label="Dismiss selected cases, no ban">
+						<i class="btn-fa fas fa-check"></i>
+					</button>
+					<button type="button" class="btn btn-outline-danger" data-action="ban"
+						{{ tip }} title="Ban both {{ who }}s of selected cases" aria-label="Ban both {{ who }}s of selected cases">
+						<i class="btn-fa fas fa-ban"></i>
+					</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	{% macro account(id, name) %}
+	{% if id in existing %}<a href="{{ url_for('admin.teams_detail', team_id=id) if team_mode else url_for('admin.users_detail', user_id=id) }}">{{ name }}</a>{% else %}{{ name }}{% endif %}
+	{% endmacro %}
+
+	<div class="row">
+		<div class="col-md-12 table-responsive">
+			<table id="cases" class="table table-striped border">
+				<thead>
+					<tr>
+						<th class="border-right" data-checkbox>
+							<div class="form-check text-center">
+								<input type="checkbox" class="form-check-input" autocomplete="off" aria-label="Select all" data-checkbox-all>&nbsp;
+							</div>
+						</th>
+						<th class="sort-col"><b>Submitted by</b></th>
+						<th class="sort-col"><b>Flag owner</b></th>
+						<th class="sort-col"><b>Challenge</b></th>
+						<th class="sort-col"><b>Flag</b></th>
+						<th class="sort-col"><b>IP</b></th>
+						<th class="text-center sort-col"><b>Submitted</b></th>
+						<th class="text-center sort-col"><b>Status</b></th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for c in page.items %}
+					<tr>
+						<td class="border-right" data-checkbox>
+							<div class="form-check text-center">
+								<input type="checkbox" class="form-check-input" value="{{ c.id }}" autocomplete="off" aria-label="Select {{ c.submitter_name }}, {{ c.challenge_name }}">&nbsp;
+							</div>
+						</td>
+						<td>{{ account(c.submitter_id, c.submitter_name) }}{% if team_mode and c.user_name %}<br><small class="text-muted">{{ c.user_name }}</small>{% endif %}</td>
+						<td>{{ account(c.owner_id, c.owner_name) }}</td>
+						<td>{{ c.challenge_name }}</td>
+						<td class="flag-cell">{{ m.flag(c.flag) }}</td>
+						<td>{{ c.ip or '–' }}</td>
+						<td class="text-center">{{ m.time(c.submitted_at) }}</td>
+						<td class="text-center">
+							{% set status = statuses.get(c.id, c.status) %}
+							<span class="badge badge-{{ {'pending': 'warning', 'banned': 'danger'}.get(status, 'secondary') }}">{{ status|capitalize }}</span>
+							{% if c.resolved_at %}<br><small class="text-muted">{{ 'Banned by ' if status != c.status }}{{ c.resolved_by }}<br>{{ m.time(c.resolved_at) }}</small>{% endif %}
+						</td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+			{% if not page.items %}<p class="text-muted text-center">{{ 'No matching cases.' if q else 'No flag sharing found.' }}</p>{% endif %}
+			{{ m.pages(page, prev_page, next_page) }}
+		</div>
+	</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ m.flag_script() }}
+<script>
+	const errorBox = document.getElementById("action-error");
+	const actionButtons = document.querySelectorAll("button[data-action]");
+
+	async function resolveCases(action) {
+		const ids = [...document.querySelectorAll("#cases tbody input[type=checkbox]:checked")].map((box) => Number(box.value));
+		let error = "Select at least one row first.";
+		if (ids.length) {
+			actionButtons.forEach((button) => { button.disabled = true; });
+			error = "Could not reach CTFd. Please try again.";
+			try {
+				const response = await fetch(`{{ request.script_root }}/containers/api/cheating/${action}`, {
+					method: "POST",
+					headers: { "Content-Type": "application/json", "CSRF-Token": init.csrfNonce },
+					body: JSON.stringify({ ids }),
+				});
+				const result = await response.json();
+				if (result.success) return window.location.reload();
+				error = result.error || error;
+			} catch (e) {
+				console.error(e);
+			}
+			actionButtons.forEach((button) => { button.disabled = false; });
+		}
+		errorBox.textContent = error;
+		errorBox.hidden = false;
+	}
+	actionButtons.forEach((button) => button.addEventListener("click", () => resolveCases(button.dataset.action)));
+</script>
+{% endblock %}

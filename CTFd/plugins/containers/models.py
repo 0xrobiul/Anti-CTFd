@@ -46,6 +46,94 @@ class ContainerInfoModel(db.Model):
     challenge = relationship(ContainerChallengeModel,
                              foreign_keys=[challenge_id])
 
+class ContainerFlagModel(db.Model):
+    """The flag issued to each team (or user, in User Mode) for each challenge"""
+    __table_args__ = (
+        db.UniqueConstraint("challenge_id", "team_id"),
+        db.UniqueConstraint("challenge_id", "user_id"),
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    challenge_id = db.Column(
+        db.Integer, db.ForeignKey("challenges.id", ondelete="CASCADE"), nullable=False
+    )
+    team_id = db.Column(
+        db.Integer, db.ForeignKey("teams.id", ondelete="CASCADE")
+    )
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE")
+    )
+    flag = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.Integer)  # Empty for flags from before v1.1.0
+    team = relationship("Teams", foreign_keys=[team_id])
+    user = relationship("Users", foreign_keys=[user_id])
+    challenge = relationship(ContainerChallengeModel,
+                             foreign_keys=[challenge_id])
+
+    @property
+    def owner(self):
+        return self.team or self.user
+
+
+class ContainerOldFlagModel(db.Model):
+    """Flags that an admin replaced or deleted. Kept so that sharing them is still caught"""
+    id = db.Column(db.Integer, primary_key=True)
+    challenge_id = db.Column(
+        db.Integer, db.ForeignKey("challenges.id", ondelete="CASCADE"), nullable=False
+    )
+    team_id = db.Column(
+        db.Integer, db.ForeignKey("teams.id", ondelete="CASCADE")
+    )
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE")
+    )
+    flag = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.Integer)
+    retired_at = db.Column(db.Integer, nullable=False)
+    team = relationship("Teams", foreign_keys=[team_id])
+    user = relationship("Users", foreign_keys=[user_id])
+    challenge = relationship(ContainerChallengeModel,
+                             foreign_keys=[challenge_id])
+
+    @property
+    def owner(self):
+        return self.team or self.user
+
+
+class ContainerCheatModel(db.Model):
+    """One case of a team submitting another team's flag.
+
+    Names are copied and IDs aren't foreign keys, so the evidence outlives deleted teams and submissions."""
+    id = db.Column(db.Integer, primary_key=True)
+    status = db.Column(db.String(16), nullable=False, default="pending", index=True)  # pending, banned, dismissed
+    detected_at = db.Column(db.Integer, nullable=False)
+    challenge_id = db.Column(db.Integer)
+    challenge_name = db.Column(db.Text)
+    flag = db.Column(db.Text)
+    # The team the flag was issued to. In User Mode, the user
+    owner_id = db.Column(db.Integer)
+    owner_name = db.Column(db.Text)
+    # The team that submitted it, and the player who did
+    submitter_id = db.Column(db.Integer)
+    submitter_name = db.Column(db.Text)
+    user_id = db.Column(db.Integer)
+    user_name = db.Column(db.Text)
+    submission_id = db.Column(db.Integer, index=True)
+    submitted_at = db.Column(db.Integer)
+    ip = db.Column(db.String(46))
+    resolved_at = db.Column(db.Integer)
+    resolved_by = db.Column(db.Text)
+
+
+class ContainerAuditModel(db.Model):
+    """Append-only log of everything that affects flags, containers and bans"""
+    id = db.Column(db.Integer, primary_key=True)
+    created_at = db.Column(db.Integer, nullable=False)
+    action = db.Column(db.String(64), nullable=False)
+    actor = db.Column(db.Text)
+    ip = db.Column(db.String(46))
+    details = db.Column(db.Text)
+
+
 class ContainerSettingsModel(db.Model):
     __mapper_args__ = {"polymorphic_identity": "container_settings"}
     key = db.Column(db.String(512), primary_key=True)

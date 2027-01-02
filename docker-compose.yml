@@ -6,6 +6,7 @@ services:
       - "986"  # host docker group, for /var/run/docker.sock
     ports:
       - "8000:8000"
+      - "172.17.0.1:9512:8000"  # Challenge containers request their flag here
     environment:
       - UPLOAD_FOLDER=/var/uploads
       - DATABASE_URL=mysql+pymysql://ctfd:ctfd@db/ctfd
@@ -15,14 +16,18 @@ services:
       - ACCESS_LOG=-
       - ERROR_LOG=-
       - REVERSE_PROXY=true
+      - SECRET_KEY=${SECRET_KEY:-}
       - FLAG_SECRET=${FLAG_SECRET}
+      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
       - CHALLENGE_HOST=${CHALLENGE_HOST:-localhost}
+      - FLAG_SERVER=${FLAG_SERVER:-}
       - FLASK_SKIP_DOTENV=1  # .env is for Docker Compose, not CTFd
     volumes:
       - .data/CTFd/logs:/var/log/CTFd
       - .data/CTFd/uploads:/var/uploads
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/opt/CTFd:ro
+      # - .data/ssh:/home/ctfd/.ssh:ro  # SSH key for a remote Docker host, see README
     depends_on:
       permissions:
         condition: service_completed_successfully
@@ -33,22 +38,6 @@ services:
     networks:
         default:
         internal:
-  flagvalidator:
-    build: ./validator
-    ports:
-      - "172.17.0.1:9512:9512"
-    environment:
-      - CTFD_ADMIN_TOKEN=${CTFD_ADMIN_TOKEN}
-      - FLAG_SECRET=${FLAG_SECRET}
-      - CTFD_INSTANCE=http://ctfd:8000
-      - DISCORD_WEBHOOK_URL=${DISCORD_WEBHOOK_URL}
-      - API_HOST=0.0.0.0
-      - API_PORT=9512
-      - VERIFICATION_DELAY=1
-      - DB_NAME=flags.db
-    volumes:
-      - ./validator:/app/
-    restart: always
   discordverify:
     build: ./discordverify
     environment:

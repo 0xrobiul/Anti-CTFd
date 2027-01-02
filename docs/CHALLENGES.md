@@ -7,10 +7,10 @@ The example used here is [`examples/demo-challenge`](../examples/demo-challenge)
 ## How it works
 
 1. A player clicks **Fetch Instance!** and the containers plugin starts a container for their team.
-2. The plugin passes `CHALLENGE_ID`, `TEAM_ID`, `USER_ID` and `FLAG_TOKEN` to the container.
-3. The container's entrypoint asks the flag validator for that team's flag and saves it. `FLAG_TOKEN` is signed for that team and challenge, so it can't be used to get another team's flag.
+2. The plugin passes `CHALLENGE_ID`, `ACCOUNT_ID`, `USER_ID` and `FLAG_TOKEN` to the container. `ACCOUNT_ID` is the team's ID, or the player's ID in User Mode, so the same image works in both.
+3. The container's entrypoint asks CTFd for that team's flag and saves it. `FLAG_TOKEN` is signed for that team and challenge, so it can't be used to get another team's flag.
 4. The player solves the challenge and submits the flag.
-5. The validator checks who the flag was generated for. If it belongs to another team, both teams are banned.
+5. The plugin checks who the flag was generated for. If it belongs to another team, the case waits for an admin to review it, or both teams are banned right away if bans are set to automatic.
 
 ## Folder structure
 
@@ -59,14 +59,14 @@ Add a flag of type **regex**:
 CTF\{w3lc0me_t0_ant1_ctfd_[0-9a-zA-Z]{12}\}
 ```
 
-The validator turns this into a real flag for each team, such as `CTF{w3lc0me_t0_ant1_ctfd_FAVaXUOPEFsb}`.
+The plugin turns this into a real flag for each team, such as `CTF{w3lc0me_t0_ant1_ctfd_FAVaXUOPEFsb}`.
 
 ### 4. Test it
 
 1. Make the challenge visible, then start an instance from a test team.
 2. Connect with the command shown and run `cat flag.txt`.
-3. Submit the flag. It should be accepted, and the team should not be banned after the next check.
-4. Submit the same flag from a second test team. Both teams should be banned.
+3. Submit the flag. It should be accepted, and the team should not be banned.
+4. Submit the same flag from a second test team. The case should appear at `/containers/cheating`, or both teams should be banned if bans are automatic.
 
 Unban the test teams in the admin panel afterwards.
 
@@ -85,12 +85,12 @@ For a website, use the connect type `Web` instead of `TCP`. Players then get an 
 
 ## Rules to follow
 
-- **Always get the flag from the validator.** If a challenge has a regex flag but a hardcoded flag in the image, every solve is marked as incorrect.
+- **Always get the flag from CTFd.** If a container challenge has a regex flag but a hardcoded flag in the image, every submission is incorrect.
 - **Escape `{` and `}`** around the flag as `\{` and `\}`.
 - **Keep the random part long**, at least 10 characters, so flags are unique and can't be guessed.
-- **Don't change the regex** once teams have started the challenge. They keep the flag they were given, which may no longer be accepted.
+- **Changing the regex only affects new flags.** Teams that already started the challenge keep their flag, and it stays valid. To give them a flag in the new format, regenerate it at `/containers/dashboard`.
 - **Run the challenge as an unprivileged user** and make the flag file read-only.
-- **Use a static flag** for challenges without a container. The validator ignores static flags.
+- **Use a static flag** for challenges without a container.
 
 Players who can run commands can see their own `FLAG_TOKEN`. That's fine: it only returns the flag their team already has.
 
@@ -98,7 +98,7 @@ Players who can run commands can see their own `FLAG_TOKEN`. That's fine: it onl
 
 | Problem | Fix |
 |---|---|
-| `flag.txt` says "Could not get your flag" | Check that the entrypoint sends `token=$FLAG_TOKEN`, `flagvalidator` is running, the challenge has a **regex** flag, and `FLAG_PREFIX` matches it |
+| `flag.txt` says "Could not get your flag" | Check that the entrypoint sends `token=$FLAG_TOKEN`, the challenge has a **regex** flag, and `FLAG_PREFIX` matches it |
 | The image isn't in the list | Build it on the Docker host that the plugin is connected to |
 | "Could not get port" | The container stopped right after starting. Run the image by hand to see the error |
 | Players can't connect | Set `CHALLENGE_HOST` in `.env` to your public IP or domain, and allow Docker's ports through the firewall |

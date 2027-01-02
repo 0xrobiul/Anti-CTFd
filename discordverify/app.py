@@ -23,6 +23,7 @@ DISCORD_BOT_TOKEN = os.getenv('DISCORD_BOT_TOKEN')
 
 # Role name for verification
 VERIFIED_ROLE_NAME = "Verified"
+DELETE_TOKEN = "\n\n**Now delete this access token** in CTFd under Settings > Access Tokens. It isn't needed anymore, and anyone who has it can use your account."
 
 # Syncing commands to Discord
 @bot.event
@@ -65,9 +66,9 @@ async def verify(interaction: discord.Interaction, token: str):
                     verified_role = discord.utils.get(interaction.guild.roles, name=VERIFIED_ROLE_NAME)
                     if verified_role:
                         await member.add_roles(verified_role)
-                        await interaction.response.send_message(f"Verification successful! Your Discord nickname has been changed to '{username}' and you have been given the '{VERIFIED_ROLE_NAME}' role.", ephemeral=True)
+                        await interaction.response.send_message(f"Verification successful! Your Discord nickname has been changed to '{username}' and you have been given the '{VERIFIED_ROLE_NAME}' role.{DELETE_TOKEN}", ephemeral=True)
                     else:
-                        await interaction.response.send_message("Verification successful! Your Discord nickname has been changed to '{username}', but the 'Verified' role was not found.", ephemeral=True)
+                        await interaction.response.send_message(f"Verification successful! Your Discord nickname has been changed to '{username}', but the 'Verified' role was not found.{DELETE_TOKEN}", ephemeral=True)
                 else:
                     await interaction.response.send_message("Failed to update your nickname. Please try again.", ephemeral=True)
             else:
