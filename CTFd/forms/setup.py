@@ -19,7 +19,7 @@ from CTFd.constants.config import (
     RegistrationVisibilityTypes,
     ScoreVisibilityTypes,
 )
-from CTFd.constants.themes import DEFAULT_THEME
+from CTFd.constants.themes import INITIAL_THEME
 from CTFd.forms import BaseForm
 from CTFd.forms.fields import SubmitField
 from CTFd.utils.config import get_themes
@@ -77,7 +77,7 @@ class SetupForm(BaseForm):
         _l("Theme"),
         description=_l("CTFd Theme to use. Can be changed later."),
         choices=list(zip(get_themes(), get_themes())),
-        default=DEFAULT_THEME,
+        default=INITIAL_THEME,
         validators=[InputRequired()],
     )
     theme_color = HiddenField(

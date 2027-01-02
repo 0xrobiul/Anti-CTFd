@@ -26,7 +26,7 @@ from CTFd.constants.config import (
     RegistrationVisibilityTypes,
     ScoreVisibilityTypes,
 )
-from CTFd.constants.themes import DEFAULT_THEME
+from CTFd.constants.themes import DEFAULT_THEME, INITIAL_THEME
 from CTFd.git import git, provision_ctfcli_integration
 from CTFd.models import (
     Admins,
@@ -127,7 +127,7 @@ def setup():
                 f = upload_file(file=ctf_small_icon)
                 set_config("ctf_small_icon", f.location)
 
-            theme = request.form.get("ctf_theme", DEFAULT_THEME)
+            theme = request.form.get("ctf_theme", INITIAL_THEME)
             set_config("ctf_theme", theme)
             theme_color = request.form.get("theme_color")
             theme_header = get_config("theme_header")

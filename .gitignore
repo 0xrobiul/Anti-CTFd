@@ -92,6 +92,7 @@ CTFd/plugins/*
 # non-default themes
 CTFd/themes/*
 !CTFd/themes/admin/
+!CTFd/themes/attackpath/
 !CTFd/themes/core/
 !CTFd/themes/core-deprecated/
 

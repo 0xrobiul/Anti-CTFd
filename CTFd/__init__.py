@@ -18,7 +18,7 @@ from werkzeug.wsgi import get_host
 
 import CTFd.utils.config
 from CTFd import utils
-from CTFd.constants.themes import ADMIN_THEME, DEFAULT_THEME
+from CTFd.constants.themes import ADMIN_THEME, DEFAULT_THEME, INITIAL_THEME
 from CTFd.plugins import init_plugins
 from CTFd.utils.crypto import sha256
 from CTFd.utils.initialization import (
@@ -320,7 +320,7 @@ def create_app(config="CTFd.config.Config"):
             utils.set_config("ctf_version", __version__)
 
         if not utils.get_config("ctf_theme"):
-            utils.set_config("ctf_theme", DEFAULT_THEME)
+            utils.set_config("ctf_theme", INITIAL_THEME)
 
         update_check(force=True)
 
